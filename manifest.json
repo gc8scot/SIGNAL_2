@@ -1,0 +1,19 @@
+{
+  "name": "信号ペースノート",
+  "short_name": "信号ノート",
+  "description": "車載横画面向けの通勤ルート信号ペースノート＆推奨通過速度コンピュータ",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#080c12",
+  "theme_color": "#080c12",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
