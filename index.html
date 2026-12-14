@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>信号連動ターゲット速度ガイド v9.9（index.html）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root { color-scheme: dark; }
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      background: #060a12;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      overscroll-behavior: none;
+    }
+    .mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .panel {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    }
+    .subcard {
+      background: rgba(2, 6, 23, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .scroll-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scroll-thin::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.28); border-radius: 9999px; }
+    .lamp-off { opacity: 0.22; filter: grayscale(0.45); transform: scale(0.95); }
+    .lamp-on-green { opacity: 1; transform: scale(1.06); box-shadow: 0 0 18px rgba(52, 211, 153, 0.85); }
+    .lamp-on-yellow { opacity: 1; transform: scale(1.06); box-shadow: 0 0 18px rgba(251, 191, 36, 0.85); }
+    .lamp-on-red { opacity: 1; transform: scale(1.06); box-shadow: 0 0 20px rgba(248, 113, 113, 0.92); }
+    .arrow-lamp {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #64748b;
+    }
+    .arrow-lamp-on {
+      background: rgba(6, 182, 212, 0.28);
+      border-color: #22d3ee;
+      color: #67e8f9;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.65);
+    }
+    .arrow-btn-on {
+      background: rgba(6, 182, 212, 0.28) !important;
+      border-color: #22d3ee !important;
+      color: #ecfeff !important;
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.45);
+    }
+    .learn-btn {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      min-height: 76px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 140ms ease, box-shadow 180ms ease, border-color 180ms ease, background-color 180ms ease;
+    }
+    .learn-btn-active-green {
+      border-color: rgba(52, 211, 153, 0.95) !important;
+      background-color: rgba(16, 185, 129, 0.20) !important;
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.35), inset 0 0 14px rgba(52, 211, 153, 0.16);
+    }
+    .learn-btn-active-yellow {
+      border-color: rgba(251, 191, 36, 0.95) !important;
+      background-color: rgba(245, 158, 11, 0.20) !important;
+      box-shadow: 0 0 22px rgba(245, 158, 11, 0.35), inset 0 0 14px rgba(251, 191, 36, 0.16);
+    }
+    .learn-btn-active-red {
+      border-color: rgba(248, 113, 113, 0.95) !important;
+      background-color: rgba(239, 68, 68, 0.22) !important;
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.40), inset 0 0 14px rgba(248, 113, 113, 0.18);
+    }
+    .leaflet-container { background: #070d18 !important; font-family: inherit; }
+    .leaflet-control-zoom a {
+      background: rgba(15, 23, 42, 0.92) !important;
+      color: #e2e8f0 !important;
+      border-color: rgba(148, 163, 184, 0.25) !important;
+    }
+    .leaflet-control-attribution {
+      background: rgba(2, 6, 23, 0.78) !important;
+      color: #94a3b8 !important;
+      font-size: 9px !important;
+    }
+    .leaflet-control-attribution a { color: #38bdf8 !important; }
+    .sig-label {
+      display: inline-block;
+      width: max-content;
+      max-width: none;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      color: #e2e8f0;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+    .sig-label-target {
+      background: rgba(8, 145, 178, 0.96);
+      border-color: #67e8f9;
+      color: #ffffff;
+    }
+    .sig-label-selected {
+      background: rgba(217, 119, 6, 0.96);
+      border-color: #fde68a;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden select-none">
+
+  <!-- Top Bar -->
+  <header class="h-11 px-3 border-b border-slate-800/90 bg-[#090f1d] flex items-center justify-between gap-2 shrink-0 z-30">
+    <div class="flex items-center gap-1 bg-slate-900/95 p-0.5 rounded-lg border border-slate-700/80 text-xs font-bold shrink-0">
+      <button id="modeFreeBtn" class="px-2.5 py-1 rounded bg-cyan-500 text-slate-950">フリー</button>
+      <button id="modeRouteBtn" class="px-3 py-1 rounded text-slate-300">ルート</button>
+      <button id="modeDbBtn" class="px-3 py-1 rounded text-slate-300">DB・設定</button>
+    </div>
+
+    <div class="flex items-center gap-1.5 shrink-0 text-xs font-bold">
+      <button id="btnGpsToggle" class="px-2.5 py-1 rounded border border-slate-700 bg-slate-900 text-slate-300">GPS: OFF</button>
+      <button id="btnWakeToggle" class="px-2.5 py-1 rounded border border-slate-700 bg-slate-900 text-slate-300">常時点灯: OFF</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 min-h-0 flex flex-col overflow-hidden">
+
+    <!-- ==================== VIEW 1A: FREE DRIVE MODE ==================== -->
+    <section id="viewFree" class="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-2.5 p-2.5 overflow-hidden">
+      <div class="md:col-span-5 flex flex-col min-h-0 overflow-hidden">
+        <div class="panel rounded-xl p-2 flex-1 min-h-0 relative flex flex-col overflow-hidden">
+          <div id="freeMapSlot" class="map-frame relative flex-1 min-h-0 rounded-xl overflow-hidden bg-[#070d18] border border-slate-700/70">
+            <div id="mapContainer" class="w-full h-full z-0"></div>
+            <canvas id="mapFallbackCanvas" class="hidden w-full h-full block"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="md:col-span-7 flex flex-col min-h-0 overflow-hidden">
+        <div class="panel rounded-xl p-3 flex-1 min-h-0 flex flex-col justify-between gap-2.5 overflow-hidden">
+          <div class="subcard rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2.5 shrink-0">
+            <div class="min-w-0 flex-1 flex items-center gap-2">
+              <div class="hudTargetName text-xl sm:text-2xl font-black tracking-tight text-white truncate">信号未検出</div>
+              <button type="button" class="hudQuickMarkBtn shrink-0 px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 text-xs font-black active:scale-95 transition">+ マーク</button>
+            </div>
+
+            <div class="flex flex-col items-end gap-1 shrink-0">
+              <div class="flex items-center gap-2">
+                <div class="lampGreen w-6 h-6 rounded-full bg-emerald-400 lamp-off transition-all duration-150"></div>
+                <div class="lampYellow w-6 h-6 rounded-full bg-amber-400 lamp-off transition-all duration-150"></div>
+                <div class="lampRed w-6 h-6 rounded-full bg-red-500 lamp-off transition-all duration-150"></div>
+              </div>
+              <div class="hudArrowSlot flex items-center justify-end gap-1 min-h-[20px]"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-4 gap-2 shrink-0">
+            <div class="subcard rounded-xl p-2.5 text-center">
+              <div class="text-[11px] text-slate-400 font-bold">残り距離</div>
+              <div class="hudDist mt-0.5 text-xl sm:text-2xl font-black mono text-white">--<span class="text-xs font-normal text-slate-400 ml-0.5">m</span></div>
+            </div>
+            <div class="subcard rounded-xl p-2.5 text-center border-cyan-500/30 bg-cyan-950/20">
+              <div class="text-[11px] text-cyan-300 font-bold">ターゲット</div>
+              <div class="hudSpeedWindow mt-0.5 text-xl sm:text-2xl font-black mono text-cyan-300">--<span class="text-xs font-normal text-cyan-400/80 ml-0.5">km/h</span></div>
+            </div>
+            <div class="subcard rounded-xl p-2.5 text-center">
+              <div class="text-[11px] text-slate-400 font-bold">車速</div>
+              <div class="hudSpeed mt-0.5 text-xl sm:text-2xl font-black mono text-amber-300">0<span class="text-xs font-normal text-slate-400 ml-0.5">km/h</span></div>
+            </div>
+            <div class="subcard rounded-xl p-2.5 text-center">
+              <div class="text-[11px] text-slate-400 font-bold">方位</div>
+              <div class="hudHeading mt-0.5 text-xl sm:text-2xl font-black mono text-emerald-300">108<span class="text-xs font-normal text-slate-400 ml-0.5">°</span></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5 flex-1 min-h-[88px]">
+            <button type="button" data-color="green" class="learn-btn rounded-2xl border border-emerald-500/35 bg-emerald-950/25 flex flex-col items-center justify-center gap-1 px-2">
+              <span class="text-xs sm:text-sm font-black tracking-wider text-emerald-300">PASS</span>
+              <span class="hudCdGreen text-2xl sm:text-3xl font-black mono text-emerald-200">--</span>
+            </button>
+            <button type="button" data-color="yellow" class="learn-btn rounded-2xl border border-amber-500/35 bg-amber-950/25 flex flex-col items-center justify-center gap-1 px-2">
+              <span class="text-xs sm:text-sm font-black tracking-wider text-amber-300">CAUTION</span>
+              <span class="hudCdYellow text-2xl sm:text-3xl font-black mono text-amber-200">--</span>
+            </button>
+            <button type="button" data-color="red" class="learn-btn rounded-2xl border border-rose-500/35 bg-rose-950/25 flex flex-col items-center justify-center gap-1 px-2">
+              <span class="text-xs sm:text-sm font-black tracking-wider text-rose-300">STOP</span>
+              <span class="hudCdRed text-2xl sm:text-3xl font-black mono text-rose-200">--</span>
+            </button>
+          </div>
+
+          <div class="hudArrowBtnRow hidden grid-cols-3 gap-2 shrink-0"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 1B: ROUTE DRIVE MODE ==================== -->
+    <section id="viewRoute" class="hidden flex-1 min-h-0 grid-cols-1 md:grid-cols-12 gap-2.5 p-2.5 overflow-hidden">
+      <div class="md:col-span-5 flex flex-col min-h-0 overflow-hidden">
+        <div class="panel rounded-xl p-2 flex-1 min-h-0 relative flex flex-col overflow-hidden">
+          <div id="routeMapSlot" class="map-frame relative flex-1 min-h-0 rounded-xl overflow-hidden bg-[#070d18] border border-slate-700/70"></div>
+        </div>
+      </div>
+
+      <div class="md:col-span-7 flex flex-col min-h-0 overflow-hidden">
+        <div class="panel rounded-xl p-3 flex-1 min-h-0 flex flex-col justify-between gap-2.5 overflow-hidden">
+          <div class="subcard rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2.5 shrink-0 border-amber-400/35">
+            <div class="min-w-0 flex-1 flex items-center gap-2">
+              <span id="routeProgressLbl" class="text-xs font-black mono px-2 py-0.5 rounded bg-amber-400/20 text-amber-300 border border-amber-400/40 shrink-0">-/-</span>
+              <div class="hudTargetName text-xl sm:text-2xl font-black tracking-tight text-white truncate">ルート待機中</div>
+              <button type="button" class="hudQuickMarkBtn shrink-0 px-2.5 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/50 text-amber-200 text-xs font-black active:scale-95 transition">+ マーク</button>
+            </div>
+
+            <div class="flex flex-col items-end gap-1 shrink-0">
+              <div class="flex items-center gap-2">
+                <div class="lampGreen w-6 h-6 rounded-full bg-emerald-400 lamp-off transition-all duration-150"></div>
+                <div class="lampYellow w-6 h-6 rounded-full bg-amber-400 lamp-off transition-all duration-150"></div>
+                <div class="lampRed w-6 h-6 rounded-full bg-red-500 lamp-off transition-all duration-150"></div>
+              </div>
+              <div class="hudArrowSlot flex items-center justify-end gap-1 min-h-[20px]"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-4 gap-2 shrink-0">
+            <div class="subcard rounded-xl p-2.5 text-center">
+              <div class="text-[11px] text-slate-400 font-bold">残り距離</div>
+              <div class="hudDist mt-0.5 text-xl sm:text-2xl font-black mono text-white">--<span class="text-xs font-normal text-slate-400 ml-0.5">m</span></div>
+            </div>
+            <div class="subcard rounded-xl p-2.5 text-center border-cyan-500/30 bg-cyan-950/20">
+              <div class="text-[11px] text-cyan-300 font-bold">ターゲット</div>
+              <div class="hudSpeedWindow mt-0.5 text-xl sm:text-2xl font-black mono text-cyan-300">--<span class="text-xs font-normal text-cyan-400/80 ml-0.5">km/h</span></div>
+            </div>
+            <div class="subcard rounded-xl p-2.5 text-center">
+              <div class="text-[11px] text-slate-400 font-bold">車速</div>
+              <div class="hudSpeed mt-0.5 text-xl sm:text-2xl font-black mono text-amber-300">0<span class="text-xs font-normal text-slate-400 ml-0.5">km/h</span></div>
+            </div>
+            <div class="subcard rounded-xl p-2.5 text-center">
+              <div class="text-[11px] text-slate-400 font-bold">方位</div>
+              <div class="hudHeading mt-0.5 text-xl sm:text-2xl font-black mono text-emerald-300">108<span class="text-xs font-normal text-slate-400 ml-0.5">°</span></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5 flex-1 min-h-[88px]">
+            <button type="button" data-color="green" class="learn-btn rounded-2xl border border-emerald-500/35 bg-emerald-950/25 flex flex-col items-center justify-center gap-1 px-2">
+              <span class="text-xs sm:text-sm font-black tracking-wider text-emerald-300">PASS</span>
+              <span class="hudCdGreen text-2xl sm:text-3xl font-black mono text-emerald-200">--</span>
+            </button>
+            <button type="button" data-color="yellow" class="learn-btn rounded-2xl border border-amber-500/35 bg-amber-950/25 flex flex-col items-center justify-center gap-1 px-2">
+              <span class="text-xs sm:text-sm font-black tracking-wider text-amber-300">CAUTION</span>
+              <span class="hudCdYellow text-2xl sm:text-3xl font-black mono text-amber-200">--</span>
+            </button>
+            <button type="button" data-color="red" class="learn-btn rounded-2xl border border-rose-500/35 bg-rose-950/25 flex flex-col items-center justify-center gap-1 px-2">
+              <span class="text-xs sm:text-sm font-black tracking-wider text-rose-300">STOP</span>
+              <span class="hudCdRed text-2xl sm:text-3xl font-black mono text-rose-200">--</span>
+            </button>
+          </div>
+
+          <div class="hudArrowBtnRow hidden grid-cols-3 gap-2 shrink-0"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: SPLIT DB, ROUTE & SETTINGS ==================== -->
+    <section id="viewDb" class="hidden flex-1 min-h-0 grid-cols-1 md:grid-cols-12 gap-2.5 p-2.5 overflow-hidden">
+      <!-- Left Pane: Map -->
+      <div class="md:col-span-5 flex flex-col min-h-0 overflow-hidden">
+        <div class="panel rounded-xl p-2.5 flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
+          <div class="flex items-center justify-between gap-2 shrink-0">
+            <h3 class="text-xs font-bold text-cyan-300">信号マップ（タップで選択／座標取得）</h3>
+            <span id="dbSelectedSignalBadge" class="text-[11px] mono text-slate-400 truncate max-w-[55%]">未選択</span>
+          </div>
+          <div id="dbPickCoordBanner" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/50 text-[11px] font-bold text-amber-200 shrink-0">
+            地図をタップすると緯度・経度がフォームへ入力されます
+          </div>
+          <div id="dbMapSlot" class="map-frame relative flex-1 min-h-[200px] rounded-xl overflow-hidden bg-[#070d18] border border-slate-700/70"></div>
+        </div>
+      </div>
+
+      <!-- Right Pane: Scrollable DB / Route / Settings -->
+      <div id="dbRightScroll" class="md:col-span-7 flex flex-col gap-2.5 overflow-y-auto scroll-thin pr-0.5">
+        <div class="panel rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div>
+            <h2 class="text-sm font-bold">軽量信号DB（自然数ID: 1〜）・ルート設定 ＆ しきい値</h2>
+            <p class="text-[11px] text-slate-400">信号・アプローチをタップすると上部フォームへ即座に読み込みます。</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5 items-center">
+            <button id="btnExportDb" type="button" class="px-3 py-1.5 rounded bg-cyan-500 text-slate-950 text-xs font-black">JSONエクスポート</button>
+            <label class="px-3 py-1.5 rounded bg-emerald-600 text-white text-xs font-black cursor-pointer">
+              JSONインポート
+              <input id="inputImportDb" type="file" accept="application/json" class="hidden" />
+            </label>
+            <button id="btnResetDb" type="button" class="px-3 py-1.5 rounded bg-rose-600 text-white text-xs font-black">初期化</button>
+          </div>
+        </div>
+
+        <!-- Signal & Approach Edit Form -->
+        <div id="dbEditFormCard" class="panel rounded-xl p-3 space-y-2.5 shrink-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-xs font-bold text-cyan-300">信号・アプローチ登録／更新</h3>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btnToggleMapCoordPick" type="button" class="px-2.5 py-1 rounded border border-slate-700 bg-slate-900 text-slate-200 text-[11px] font-bold">地図タップで座標取得: OFF</button>
+              <button id="btnNewSignalForm" type="button" class="px-2.5 py-1 rounded border border-cyan-500/40 bg-cyan-950/40 text-cyan-200 text-[11px] font-bold">新規ID入力</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs">
+            <input id="dbEditId" type="number" min="1" step="1" placeholder="ID (例: 7)" class="bg-slate-900 border border-slate-700 rounded px-2 py-1.5 mono" />
+            <input id="dbEditName" type="text" placeholder="信号名" class="bg-slate-900 border border-slate-700 rounded px-2 py-1.5" />
+            <input id="dbEditLat" type="number" step="0.000001" placeholder="緯度" class="bg-slate-900 border border-slate-700 rounded px-2 py-1.5 mono" />
+            <input id="dbEditLng" type="number" step="0.000001" placeholder="経度" class="bg-slate-900 border border-slate-700 rounded px-2 py-1.5 mono" />
+            <input id="dbEditHeading" type="number" min="0" max="359" placeholder="方位(0-359)" class="bg-slate-900 border border-slate-700 rounded px-2 py-1.5 mono" />
+            <input id="dbEditNextId" type="number" min="1" step="1" placeholder="次ID (例: 8)" class="bg-slate-900 border border-slate-700 rounded px-2 py-1.5 mono" />
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <input id="dbEditCycle" type="number" min="20" max="300" placeholder="周期秒 (例:110)" class="bg-slate-900 border border-slate-700 rounded px-2 py-1.5 mono" />
+            <input id="dbEditGreen" type="number" min="5" max="200" placeholder="青秒数 (例:45)" class="bg-slate-900 border border-slate-700 rounded px-2 py-1.5 mono" />
+            <input id="dbEditYellow" type="number" min="1" max="15" placeholder="黄秒数 (例:3)" class="bg-slate-900 border border-slate-700 rounded px-2 py-1.5 mono" />
+            <button id="btnSaveDbSignal" type="button" class="px-3.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">DBへ追加 / 更新</button>
+          </div>
+
+          <!-- Arrow Phase Editor (o: start offset sec, d: duration sec) -->
+          <div class="subcard rounded-lg p-2.5 space-y-2 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-amber-300">矢印現示設定（青開始からのオフセット秒 o / 持続秒 d、0で無効）</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div class="bg-slate-900/90 border border-slate-800 rounded p-2 space-y-1">
+                <div class="font-bold text-cyan-300">← 左矢印 (left)</div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[11px] text-slate-400">開始o</span>
+                  <input id="arrowLeftO" type="number" min="0" max="300" value="0" class="w-16 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 mono" />
+                  <span class="text-[11px] text-slate-400">持続d</span>
+                  <input id="arrowLeftD" type="number" min="0" max="120" value="0" class="w-16 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 mono" />
+                </div>
+              </div>
+              <div class="bg-slate-900/90 border border-slate-800 rounded p-2 space-y-1">
+                <div class="font-bold text-cyan-300">↑ 直進矢印 (straight)</div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[11px] text-slate-400">開始o</span>
+                  <input id="arrowStraightO" type="number" min="0" max="300" value="0" class="w-16 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 mono" />
+                  <span class="text-[11px] text-slate-400">持続d</span>
+                  <input id="arrowStraightD" type="number" min="0" max="120" value="0" class="w-16 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 mono" />
+                </div>
+              </div>
+              <div class="bg-slate-900/90 border border-slate-800 rounded p-2 space-y-1">
+                <div class="font-bold text-cyan-300">→ 右矢印 (right)</div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[11px] text-slate-400">開始o</span>
+                  <input id="arrowRightO" type="number" min="0" max="300" value="0" class="w-16 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 mono" />
+                  <span class="text-[11px] text-slate-400">持続d</span>
+                  <input id="arrowRightD" type="number" min="0" max="120" value="0" class="w-16 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 mono" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Route & Thresholds -->
+        <div class="panel rounded-xl p-3 space-y-2.5 shrink-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-xs font-bold text-amber-300">ルート設定</h3>
+            <div class="flex items-center gap-1.5">
+              <button id="btnReverseRoute" type="button" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-amber-200">信号順を反転（復路化）</button>
+              <button id="btnSaveRoute" type="button" class="px-3 py-1 rounded bg-amber-400 text-slate-950 text-xs font-black">ルート保存</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+            <input id="cfgRouteName" type="text" placeholder="ルート名" class="bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5" />
+            <input id="cfgRouteIds" type="text" placeholder="信号ID順 (例: 1,2,3)" class="sm:col-span-2 bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 mono" />
+          </div>
+
+          <h3 class="text-xs font-bold text-cyan-300 pt-1">検出・学習しきい値</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <label class="subcard rounded p-2 space-y-1">
+              <span class="text-[11px] text-slate-400 block">進入半径 (m)</span>
+              <input id="cfgREnter" type="number" min="5" max="120" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 mono" />
+            </label>
+            <label class="subcard rounded p-2 space-y-1">
+              <span class="text-[11px] text-slate-400 block">退出半径 (m)</span>
+              <input id="cfgRExit" type="number" min="10" max="200" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 mono" />
+            </label>
+            <label class="subcard rounded p-2 space-y-1">
+              <span class="text-[11px] text-slate-400 block">探索最大距離 (m)</span>
+              <input id="cfgTimeoutDist" type="number" min="100" max="5000" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 mono" />
+            </label>
+            <label class="subcard rounded p-2 space-y-1">
+              <span class="text-[11px] text-slate-400 block">前方コーン (±°)</span>
+              <input id="cfgConeDeg" type="number" min="10" max="90" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 mono" />
+            </label>
+          </div>
+          <div class="flex justify-end">
+            <button id="btnSaveCfg" type="button" class="px-3 py-1.5 rounded bg-cyan-500 text-slate-950 text-xs font-black">しきい値保存</button>
+          </div>
+        </div>
+
+        <!-- Registered Signals List -->
+        <div id="dbListContainer" class="space-y-2 pb-4"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="toast" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-lg bg-slate-900 border border-cyan-400/50 text-xs font-bold text-white shadow-2xl"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'signal_db_v9_9_storage';
+      const FIXED_ARROW_DIRS = [
+        { t: 'left', sym: '←', lbl: '左矢印' },
+        { t: 'straight', sym: '↑', lbl: '直進矢印' },
+        { t: 'right', sym: '→', lbl: '右矢印' }
+      ];
+
+      function toNaturalId(raw) {
+        if (typeof raw === 'number' && Number.isFinite(raw)) {
+          const n = Math.floor(raw);
+          return n >= 1 ? n : null;
+        }
+        const digits = String(raw ?? '').replace(/\D+/g, '');
+        if (!digits) return null;
+        const n = parseInt(digits, 10);
+        return Number.isFinite(n) && n >= 1 ? n : null;
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function createDefaultDb() {
+        const nowIso = new Date().toISOString();
+        return {
+          s: [
+            {
+              id: 1,
+              n: '鈴鹿サーキット前',
+              lat: 34.848103,
+              lng: 136.538195,
+              ap: [
+                {
+                  h: 199,
+                  c: 110,
+                  g: 42,
+                  y: 3,
+                  b: nowIso,
+                  nx: 2,
+                  ars: [
+                    { t: 'right', o: 89, d: 12 },
+                    { t: 'straight', o: 95, d: 12 },
+                    { t: 'left', o: 95, d: 4 }
+                  ]
+                }
+              ]
+            },
+            {
+              id: 2,
+              n: '御園工業団地前',
+              lat: 34.837634,
+              lng: 136.533714,
+              ap: [{ h: 126, c: 110, g: 42, y: 3, b: nowIso, nx: 3, ars: [] }]
+            },
+            {
+              id: 3,
+              n: 'バイパス入口',
+              lat: 34.833620,
+              lng: 136.540450,
+              ap: [{ h: 110, c: 90, g: 38, y: 3, b: nowIso, nx: null, ars: [] }]
+            }
+          ],
+          rf: { on: false, name: '標準ルート', ids: [1, 2, 3], manIdx: null },
+          cfg: { re: 28, rx: 45, td: 600, hc: 28 }
+        };
+      }
+
+      function normalizeDb(raw) {
+        const def = createDefaultDb();
+        if (!raw || typeof raw !== 'object') return def;
+        const signals = Array.isArray(raw.s) ? raw.s.map(item => {
+          const id = toNaturalId(item.id) || 1;
+          const lat = Number(item.lat);
+          const lng = Number(item.lng);
+          const ap = Array.isArray(item.ap) ? item.ap.map(a => {
+            const rawList = Array.isArray(a.ars) ? a.ars : (a.ar && a.ar.t ? [a.ar] : []);
+            const ars = rawList
+              .filter(x => x && ['left', 'straight', 'right'].includes(String(x.t)))
+              .map(x => ({
+                t: String(x.t),
+                o: Math.max(0, Number(x.o) || 0),
+                d: Math.max(1, Number(x.d) || 10)
+              }));
+            return {
+              h: ((Number(a.h) || 0) % 360 + 360) % 360,
+              c: Math.max(20, Number(a.c) || 110),
+              g: Math.max(5, Number(a.g) || 42),
+              y: Math.max(1, Number(a.y) || 3),
+              b: a.b || new Date().toISOString(),
+              nx: toNaturalId(a.nx),
+              ars
+            };
+          }) : [];
+          return {
+            id,
+            n: String(item.n || `信号${id}`),
+            lat: Number.isFinite(lat) ? lat : def.s[0].lat,
+            lng: Number.isFinite(lng) ? lng : def.s[0].lng,
+            ap
+          };
+        }) : def.s;
+
+        const rfRaw = raw.rf || def.rf;
+        const ids = Array.isArray(rfRaw.ids) ? rfRaw.ids.map(toNaturalId).filter(Boolean) : def.rf.ids;
+        const cfgRaw = raw.cfg || def.cfg;
+
+        return {
+          s: signals,
+          rf: {
+            on: Boolean(rfRaw.on),
+            name: String(rfRaw.name || 'ルート'),
+            ids,
+            manIdx: typeof rfRaw.manIdx === 'number' ? rfRaw.manIdx : null
+          },
+          cfg: {
+            re: Math.max(5, Number(cfgRaw.re) || 28),
+            rx: Math.max(10, Number(cfgRaw.rx) || 45),
+            td: Math.max(100, Number(cfgRaw.td) || 600),
+            hc: Math.max(10, Math.min(90, Number(cfgRaw.hc) || 28))
+          }
+        };
+      }
+
+      let db = loadDb();
+      let currentView = 'free';
+      let pos = { lat: db.s[0] ? db.s[0].lat : 34.848103, lng: db.s[0] ? db.s[0].lng : 136.538195 };
+      let currentSpeedKmh = 45;
+      let currentHeading = 199;
+      let targetSignal = null;
+      let targetApproach = null;
+      let lastPassedSignalId = null;
+      let lastPassedApproach = null;
+
+      let selectedDbSignalId = db.s[0] ? db.s[0].id : null;
+      let selectedDbApproachIdx = 0;
+      let dbPickCoordMode = false;
+      let pickedCoordLatLng = null;
+
+      let map = null;
+      let mapReady = false;
+      let mapLayerGroup = null;
+      let gpsWatchId = null;
+      let wakeLockSentinel = null;
+
+      function loadDb() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) return normalizeDb(JSON.parse(raw));
+        } catch (e) {}
+        return createDefaultDb();
+      }
+
+      function saveDb() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.add('hidden'), 2200);
+      }
+
+      function haversineM(lat1, lng1, lat2, lng2) {
+        const R = 6371000;
+        const toRad = d => d * Math.PI / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLng = toRad(lng2 - lng1);
+        const a = Math.sin(dLat / 2) ** 2 +
+          Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function calcBearing(lat1, lng1, lat2, lng2) {
+        const toRad = d => d * Math.PI / 180;
+        const toDeg = r => r * 180 / Math.PI;
+        const y = Math.sin(toRad(lng2 - lng1)) * Math.cos(toRad(lat2));
+        const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+          Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lng2 - lng1));
+        return (toDeg(Math.atan2(y, x)) + 360) % 360;
+      }
+
+      function angleDiff(a, b) {
+        const d = Math.abs(((a - b) % 360 + 360) % 360);
+        return d > 180 ? 360 - d : d;
+      }
+
+      function findMatchingApproach(sig, heading) {
+        if (!sig || !Array.isArray(sig.ap) || sig.ap.length === 0) return null;
+        let best = sig.ap[0];
+        let bestErr = angleDiff(best.h, heading);
+        for (let i = 1; i < sig.ap.length; i++) {
+          const err = angleDiff(sig.ap[i].h, heading);
+          if (err < bestErr) {
+            bestErr = err;
+            best = sig.ap[i];
+          }
+        }
+        return best;
+      }
+
+      function isSignalStillValidForward(sig, coneDeg, maxDistM) {
+        const d = haversineM(pos.lat, pos.lng, sig.lat, sig.lng);
+        if (d > maxDistM) return false;
+        const brg = calcBearing(pos.lat, pos.lng, sig.lat, sig.lng);
+        return angleDiff(brg, currentHeading) <= coneDeg;
+      }
+
+      function pickNextSignal() {
+        const cone = Number(db.cfg.hc) || 28;
+        const baseMaxDist = Number(db.cfg.td) || 600;
+
+        if (currentView === 'route' && Array.isArray(db.rf.ids) && db.rf.ids.length > 0) {
+          const ids = db.rf.ids;
+          if (typeof db.rf.manIdx === 'number' && ids[db.rf.manIdx] !== undefined) {
+            const s = db.s.find(x => x.id === ids[db.rf.manIdx]);
+            if (s) {
+              targetSignal = s;
+              targetApproach = findMatchingApproach(s, currentHeading);
+              return;
+            }
+          }
+          let best = null;
+          let bestScore = Infinity;
+          ids.forEach((id, idx) => {
+            const s = db.s.find(x => x.id === id);
+            if (!s) return;
+            const d = haversineM(pos.lat, pos.lng, s.lat, s.lng);
+            const brg = calcBearing(pos.lat, pos.lng, s.lat, s.lng);
+            const bErr = angleDiff(brg, currentHeading);
+            if (bErr > cone + 25) return;
+            const score = bErr * 1.6 + d * 0.08 + idx * 0.5;
+            if (score < bestScore) {
+              bestScore = score;
+              best = s;
+            }
+          });
+          if (best) {
+            targetSignal = best;
+            targetApproach = findMatchingApproach(best, currentHeading);
+            return;
+          }
+          targetSignal = null;
+          targetApproach = null;
+          return;
+        }
+
+        // Dynamic distance limit when nx is configured from last passed signal
+        if (lastPassedSignalId && lastPassedApproach && lastPassedApproach.nx) {
+          const linked = db.s.find(x => x.id === lastPassedApproach.nx);
+          if (linked) {
+            const distToLinked = haversineM(pos.lat, pos.lng, linked.lat, linked.lng);
+            const dynamicMaxDist = Math.min(3500, Math.max(baseMaxDist, distToLinked * 1.25 + 150));
+            if (isSignalStillValidForward(linked, cone + 15, dynamicMaxDist)) {
+              targetSignal = linked;
+              targetApproach = findMatchingApproach(linked, currentHeading);
+              return;
+            }
+          }
+          lastPassedSignalId = null;
+          lastPassedApproach = null;
+        }
+
+        let bestSig = null;
+        let bestAp = null;
+        let bestDist = baseMaxDist;
+
+        db.s.forEach(s => {
+          if (s.id === lastPassedSignalId) return;
+          const d = haversineM(pos.lat, pos.lng, s.lat, s.lng);
+          if (d > bestDist) return;
+          const brg = calcBearing(pos.lat, pos.lng, s.lat, s.lng);
+          if (angleDiff(brg, currentHeading) > cone) return;
+          const ap = (s.ap || []).find(a => angleDiff(a.h, currentHeading) <= 35);
+          if (!ap) return;
+          bestDist = d;
+          bestSig = s;
+          bestAp = ap;
+        });
+
+        targetSignal = bestSig;
+        targetApproach = bestAp;
+      }
+
+      function computeSignalPhase(ap, nowMs = Date.now()) {
+        if (!ap) return null;
+        const cycle = Math.max(20, Number(ap.c) || 110);
+        const green = Math.max(5, Math.min(cycle - 4, Number(ap.g) || 42));
+        const yellow = Math.max(1, Math.min(12, Number(ap.y) || 3));
+        const redStart = green + yellow;
+
+        const baseMs = Date.parse(ap.b);
+        const refMs = Number.isFinite(baseMs) ? baseMs : nowMs;
+        const diffSec = (nowMs - refMs) / 1000;
+        const elapsed = ((diffSec % cycle) + cycle) % cycle;
+
+        let color = 'red';
+        let remainSec = Math.ceil(cycle - elapsed);
+        if (elapsed < green) {
+          color = 'green';
+          remainSec = Math.ceil(green - elapsed);
+        } else if (elapsed < redStart) {
+          color = 'yellow';
+          remainSec = Math.ceil(redStart - elapsed);
+        }
+
+        const rawArrows = Array.isArray(ap.ars) ? ap.ars : [];
+        const arrowStatuses = rawArrows.map(a => {
+          const o = Number(a.o) || 0;
+          const d = Math.max(1, Number(a.d) || 10);
+          const aStart = ((o % cycle) + cycle) % cycle;
+          const aEnd = aStart + d;
+          let active = false;
+          let remainSecArrow = 0;
+          if (aEnd <= cycle) {
+            if (elapsed >= aStart && elapsed < aEnd) {
+              active = true;
+              remainSecArrow = Math.ceil(aEnd - elapsed);
+            }
+          } else {
+            if (elapsed >= aStart || elapsed < (aEnd % cycle)) {
+              active = true;
+              remainSecArrow = elapsed >= aStart
+                ? Math.ceil(cycle - elapsed + (aEnd % cycle))
+                : Math.ceil((aEnd % cycle) - elapsed);
+            }
+          }
+          return { t: String(a.t), o, d, active, remainSec: remainSecArrow };
+        });
+
+        return { cycle, green, yellow, redStart, elapsed, color, remainSec, arrowStatuses };
+      }
+
+      function computeSpeedWindow(ap, distM) {
+        const ph = computeSignalPhase(ap);
+        if (!ph || !distM || distM <= 5) return '--';
+
+        const isGreenOrArrow = ph.color === 'green' || ph.arrowStatuses.some(x => x.active);
+        let tMin = 0;
+        let tMax = 0;
+
+        if (isGreenOrArrow) {
+          tMin = 1.0;
+          const activeArrowMax = Math.max(0, ...ph.arrowStatuses.filter(x => x.active).map(x => x.remainSec));
+          tMax = ph.color === 'green'
+            ? Math.max(1.5, ph.remainSec + ph.yellow * 0.5)
+            : Math.max(1.5, activeArrowMax);
+        } else {
+          // Wait until next green
+          const waitToGreen = ph.elapsed < ph.green ? 0 : (ph.cycle - ph.elapsed);
+          tMin = Math.max(1.0, waitToGreen + 0.5);
+          tMax = Math.max(tMin + 1.0, waitToGreen + ph.green);
+        }
+
+        const vLow = Math.round((distM / tMax) * 3.6);
+        const vHigh = Math.round((distM / tMin) * 3.6);
+        const clampedLow = Math.max(5, Math.min(130, vLow));
+        const clampedHigh = Math.max(clampedLow, Math.min(140, vHigh));
+        return `${clampedLow}-${clampedHigh}`;
+      }
+
+      function getFixedArrowSlots(arrowStatuses) {
+        const byType = new Map((arrowStatuses || []).map(x => [x.t, x]));
+        return FIXED_ARROW_DIRS.map(d => {
+          const hit = byType.get(d.t);
+          return {
+            ...d,
+            configured: !!hit,
+            active: !!(hit && hit.active),
+            remainSec: hit && hit.active ? hit.remainSec : 0
+          };
+        });
+      }
+
+      function syncPhaseToColor(targetColor) {
+        if (!targetApproach) {
+          showToast('対象信号がありません');
+          return;
+        }
+        const cycle = Math.max(20, Number(targetApproach.c) || 110);
+        const green = Math.max(5, Math.min(cycle - 4, Number(targetApproach.g) || 42));
+        const yellow = Math.max(1, Math.min(12, Number(targetApproach.y) || 3));
+        const elapsedTarget = targetColor === 'green'
+          ? 0.5
+          : (targetColor === 'yellow' ? green + 0.5 : green + yellow + 0.5);
+        targetApproach.b = new Date(Date.now() - elapsedTarget * 1000).toISOString();
+        saveDb();
+        renderCurrentView();
+        showToast(`${targetColor.toUpperCase()}位相に同期しました`);
+      }
+
+      function markCurrentSignalPassed() {
+        if (!targetSignal || !targetApproach) {
+          showToast('マーク対象の信号がありません');
+          return;
+        }
+        lastPassedSignalId = targetSignal.id;
+        lastPassedApproach = targetApproach;
+        if (currentView === 'route' && Array.isArray(db.rf.ids) && db.rf.ids.length > 0) {
+          const curIdx = db.rf.ids.indexOf(targetSignal.id);
+          db.rf.manIdx = curIdx >= 0 ? (curIdx + 1) % db.rf.ids.length : 0;
+          saveDb();
+        }
+        pickNextSignal();
+        renderCurrentView();
+        showToast('通過マークを反映しました');
+      }
+
+      function renderHudSection(rootEl, isRoute) {
+        if (!rootEl) return;
+        const nameEl = rootEl.querySelector('.hudTargetName');
+        const distEl = rootEl.querySelector('.hudDist');
+        const winEl = rootEl.querySelector('.hudSpeedWindow');
+        const spdEl = rootEl.querySelector('.hudSpeed');
+        const hdgEl = rootEl.querySelector('.hudHeading');
+        const lampG = rootEl.querySelector('.lampGreen');
+        const lampY = rootEl.querySelector('.lampYellow');
+        const lampR = rootEl.querySelector('.lampRed');
+        const cdG = rootEl.querySelector('.hudCdGreen');
+        const cdY = rootEl.querySelector('.hudCdYellow');
+        const cdR = rootEl.querySelector('.hudCdRed');
+        const arrowSlot = rootEl.querySelector('.hudArrowSlot');
+        const arrowBtnRow = rootEl.querySelector('.hudArrowBtnRow');
+
+        if (isRoute) {
+          const progEl = rootEl.querySelector('#routeProgressLbl');
+          const ids = db.rf.ids || [];
+          const idx = targetSignal ? ids.indexOf(targetSignal.id) : -1;
+          if (progEl) progEl.textContent = ids.length > 0 ? `${idx >= 0 ? idx + 1 : '-'}/${ids.length}` : '-/-';
+        }
+
+        if (spdEl) spdEl.innerHTML = `${Math.round(currentSpeedKmh)}<span class="text-xs font-normal text-slate-400 ml-0.5">km/h</span>`;
+        if (hdgEl) hdgEl.innerHTML = `${Math.round(currentHeading)}<span class="text-xs font-normal text-slate-400 ml-0.5">°</span>`;
+
+        [lampG, lampY, lampR].forEach(el => {
+          if (!el) return;
+          el.className = el.className.replace(/lamp-on-\w+/g, '');
+          if (!el.className.includes('lamp-off')) el.classList.add('lamp-off');
+        });
+        rootEl.querySelectorAll('.learn-btn').forEach(b => {
+          b.classList.remove('learn-btn-active-green', 'learn-btn-active-yellow', 'learn-btn-active-red');
+        });
+
+        if (!targetSignal || !targetApproach) {
+          if (nameEl) nameEl.textContent = isRoute ? 'ルート信号なし' : '信号未検出';
+          if (distEl) distEl.innerHTML = `--<span class="text-xs font-normal text-slate-400 ml-0.5">m</span>`;
+          if (winEl) winEl.innerHTML = `--<span class="text-xs font-normal text-cyan-400/80 ml-0.5">km/h</span>`;
+          if (cdG) cdG.textContent = '--';
+          if (cdY) cdY.textContent = '--';
+          if (cdR) cdR.textContent = '--';
+          if (arrowSlot) arrowSlot.innerHTML = '';
+          if (arrowBtnRow) {
+            arrowBtnRow.classList.add('hidden');
+            arrowBtnRow.innerHTML = '';
+          }
+          return;
+        }
+
+        const distM = Math.round(haversineM(pos.lat, pos.lng, targetSignal.lat, targetSignal.lng));
+        if (nameEl) nameEl.textContent = targetSignal.n;
+        if (distEl) distEl.innerHTML = `${distM}<span class="text-xs font-normal text-slate-400 ml-0.5">m</span>`;
+        if (winEl) winEl.innerHTML = `${computeSpeedWindow(targetApproach, distM)}<span class="text-xs font-normal text-cyan-400/80 ml-0.5">km/h</span>`;
+
+        const ph = computeSignalPhase(targetApproach);
+        if (!ph) return;
+
+        const gSec = ph.color === 'green' ? ph.remainSec : ph.green;
+        const ySec = ph.color === 'yellow' ? ph.remainSec : ph.yellow;
+        const redTotal = Math.max(1, ph.cycle - ph.redStart);
+        const rSec = ph.color === 'red' ? ph.remainSec : redTotal;
+
+        if (cdG) cdG.textContent = `${gSec}s`;
+        if (cdY) cdY.textContent = `${ySec}s`;
+        if (cdR) cdR.textContent = `${rSec}s`;
+
+        if (ph.color === 'green') {
+          lampG?.classList.remove('lamp-off');
+          lampG?.classList.add('lamp-on-green');
+          rootEl.querySelector('.learn-btn[data-color="green"]')?.classList.add('learn-btn-active-green');
+        } else if (ph.color === 'yellow') {
+          lampY?.classList.remove('lamp-off');
+          lampY?.classList.add('lamp-on-yellow');
+          rootEl.querySelector('.learn-btn[data-color="yellow"]')?.classList.add('learn-btn-active-yellow');
+        } else {
+          lampR?.classList.remove('lamp-off');
+          lampR?.classList.add('lamp-on-red');
+          rootEl.querySelector('.learn-btn[data-color="red"]')?.classList.add('learn-btn-active-red');
+        }
+
+        // Fixed left -> straight -> right order
+        const fixedSlots = getFixedArrowSlots(ph.arrowStatuses);
+        const anyConfigured = fixedSlots.some(x => x.configured);
+
+        if (arrowSlot) {
+          if (anyConfigured) {
+            arrowSlot.innerHTML = fixedSlots.map(item => {
+              const cls = item.active
+                ? 'w-6 h-5 rounded-md arrow-lamp arrow-lamp-on flex items-center justify-center font-black text-xs leading-none transition-all duration-150'
+                : 'w-6 h-5 rounded-md arrow-lamp flex items-center justify-center font-black text-xs leading-none transition-all duration-150';
+              return `<div class="${cls}">${item.sym}</div>`;
+            }).join('');
+          } else {
+            arrowSlot.innerHTML = '';
+          }
+        }
+
+        if (arrowBtnRow) {
+          if (anyConfigured) {
+            arrowBtnRow.classList.remove('hidden');
+            arrowBtnRow.innerHTML = fixedSlots.map(item => {
+              const activeCls = item.active ? 'arrow-btn-on' : (item.configured ? '' : 'opacity-50');
+              const cdText = item.active ? `${item.remainSec}s` : '--';
+              return `
+                <button type="button" data-arrow-dir="${item.t}" class="hudArrowBtn flex-1 min-w-0 rounded-2xl py-2 px-3 bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/45 text-cyan-200 font-black flex items-center justify-between gap-2 active:scale-[0.99] transition ${activeCls}">
+                  <span class="flex items-center gap-1.5 text-xs sm:text-sm tracking-wider truncate">
+                    <span class="text-base leading-none">${item.sym}</span>
+                    <span class="truncate">${item.lbl}</span>
+                  </span>
+                  <span class="mono text-base sm:text-lg text-cyan-300 shrink-0">${cdText}</span>
+                </button>
+              `;
+            }).join('');
+
+            arrowBtnRow.querySelectorAll('.hudArrowBtn').forEach(btn => {
+              btn.addEventListener('click', () => {
+                if (!targetApproach) return;
+                const dir = btn.dataset.arrowDir;
+                const found = (targetApproach.ars || []).find(a => a.t === dir);
+                if (found) {
+                  showToast(`${dir} (+${found.o}s / ${found.d}s)`);
+                } else {
+                  showToast(`${dir} は未設定です（DB画面で設定可能）`);
+                }
+              });
+            });
+          } else {
+            arrowBtnRow.classList.add('hidden');
+            arrowBtnRow.innerHTML = '';
+          }
+        }
+      }
+
+      function attachMapToView(viewName) {
+        const mapEl = document.getElementById('mapContainer');
+        const freeSlot = document.getElementById('freeMapSlot');
+        const routeSlot = document.getElementById('routeMapSlot');
+        const dbSlot = document.getElementById('dbMapSlot');
+        if (!mapEl) return;
+
+        const targetSlot = viewName === 'route' ? routeSlot : (viewName === 'db' ? dbSlot : freeSlot);
+        if (targetSlot && mapEl.parentElement !== targetSlot) {
+          targetSlot.appendChild(mapEl);
+        }
+        if (mapReady && map) {
+          setTimeout(() => map.invalidateSize(), 40);
+        }
+      }
+
+      function initMap() {
+        const container = document.getElementById('mapContainer');
+        if (typeof L === 'undefined' || !container) {
+          document.getElementById('mapFallbackCanvas')?.classList.remove('hidden');
+          return;
+        }
+        try {
+          map = L.map('mapContainer', {
+            center: [pos.lat, pos.lng],
+            zoom: 16,
+            zoomControl: true
+          });
+
+          const gsiPale = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', {
+            maxZoom: 18,
+            attribution: '&copy; <a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院</a>'
+          });
+          gsiPale.addTo(map);
+          mapLayerGroup = L.layerGroup().addTo(map);
+          mapReady = true;
+
+          map.on('click', e => {
+            if (currentView === 'db' && dbPickCoordMode && e && e.latlng) {
+              const lat = Number(e.latlng.lat.toFixed(6));
+              const lng = Number(e.latlng.lng.toFixed(6));
+              pickedCoordLatLng = { lat, lng };
+              document.getElementById('dbEditLat').value = lat;
+              document.getElementById('dbEditLng').value = lng;
+              updateMapOverlays();
+              showToast(`座標を取得: ${lat}, ${lng}`);
+            }
+          });
+
+          updateMapOverlays();
+        } catch (e) {
+          document.getElementById('mapFallbackCanvas')?.classList.remove('hidden');
+        }
+      }
+
+      function updateMapOverlays() {
+        if (!mapReady || !map || !mapLayerGroup) return;
+        mapLayerGroup.clearLayers();
+
+        db.s.forEach(s => {
+          const isTgt = targetSignal && targetSignal.id === s.id;
+          const isSel = currentView === 'db' && selectedDbSignalId === s.id;
+
+          const marker = L.circleMarker([s.lat, s.lng], {
+            radius: isTgt || isSel ? 9 : 7,
+            color: '#0f172a',
+            weight: 2,
+            fillColor: isTgt ? '#06b6d4' : (isSel ? '#f59e0b' : '#64748b'),
+            fillOpacity: 0.95
+          }).addTo(mapLayerGroup);
+
+          marker.on('click', () => {
+            if (currentView === 'db') {
+              loadSignalIntoDbForm(s.id, 0, true);
+            }
+          });
+
+          const labelCls = isTgt
+            ? 'sig-label sig-label-target'
+            : (isSel ? 'sig-label sig-label-selected' : 'sig-label');
+
+          L.marker([s.lat, s.lng], {
+            interactive: currentView === 'db',
+            icon: L.divIcon({
+              className: '',
+              iconSize: null,
+              html: `<div class="${labelCls} ${currentView === 'db' ? 'cursor-pointer' : ''}">${s.id}:${escapeHtml(s.n)}</div>`,
+              iconAnchor: [-10, 10]
+            })
+          }).on('click', () => {
+            if (currentView === 'db') {
+              loadSignalIntoDbForm(s.id, 0, true);
+            }
+          }).addTo(mapLayerGroup);
+        });
+
+        if (pickedCoordLatLng) {
+          L.circleMarker([pickedCoordLatLng.lat, pickedCoordLatLng.lng], {
+            radius: 8,
+            color: '#fef08a',
+            weight: 2.5,
+            fillColor: '#ef4444',
+            fillOpacity: 0.9
+          }).addTo(mapLayerGroup);
+        }
+
+        L.circleMarker([pos.lat, pos.lng], {
+          radius: 7,
+          color: '#0f172a',
+          weight: 2,
+          fillColor: '#38bdf8',
+          fillOpacity: 1
+        }).addTo(mapLayerGroup);
+      }
+
+      function loadSignalIntoDbForm(sigId, apIdx = 0, highlight = false) {
+        const s = db.s.find(x => x.id === toNaturalId(sigId));
+        if (!s) return;
+        selectedDbSignalId = s.id;
+        const aps = Array.isArray(s.ap) ? s.ap : [];
+        const safeIdx = (apIdx >= 0 && apIdx < aps.length) ? apIdx : 0;
+        selectedDbApproachIdx = safeIdx;
+        const ap = aps[safeIdx] || null;
+
+        document.getElementById('dbEditId').value = s.id;
+        document.getElementById('dbEditName').value = s.n || '';
+        document.getElementById('dbEditLat').value = s.lat;
+        document.getElementById('dbEditLng').value = s.lng;
+        document.getElementById('dbEditHeading').value = ap ? ap.h : 0;
+        document.getElementById('dbEditNextId').value = ap && ap.nx ? ap.nx : '';
+        document.getElementById('dbEditCycle').value = ap ? ap.c : 110;
+        document.getElementById('dbEditGreen').value = ap ? ap.g : 42;
+        document.getElementById('dbEditYellow').value = ap ? (ap.y || 3) : 3;
+
+        const ars = (ap && Array.isArray(ap.ars)) ? ap.ars : [];
+        const getArrow = t => ars.find(x => x.t === t) || { o: 0, d: 0 };
+        const lA = getArrow('left');
+        const sA = getArrow('straight');
+        const rA = getArrow('right');
+
+        document.getElementById('arrowLeftO').value = lA.o;
+        document.getElementById('arrowLeftD').value = lA.d;
+        document.getElementById('arrowStraightO').value = sA.o;
+        document.getElementById('arrowStraightD').value = sA.d;
+        document.getElementById('arrowRightO').value = rA.o;
+        document.getElementById('arrowRightD').value = rA.d;
+
+        const badge = document.getElementById('dbSelectedSignalBadge');
+        if (badge) badge.textContent = `選択中: ID:${s.id} ${s.n}（方位${ap ? ap.h + '°' : '-'}）`;
+
+        if (highlight && mapReady && map) {
+          map.setView([s.lat, s.lng], Math.max(map.getZoom(), 16));
+        }
+        renderDbView();
+        updateMapOverlays();
+      }
+
+      function prepareNewSignalForm() {
+        const maxId = db.s.reduce((m, x) => Math.max(m, x.id || 0), 0);
+        const nextId = maxId + 1;
+        selectedDbSignalId = null;
+        selectedDbApproachIdx = 0;
+
+        document.getElementById('dbEditId').value = nextId;
+        document.getElementById('dbEditName').value = '';
+        document.getElementById('dbEditLat').value = Number(pos.lat.toFixed(6));
+        document.getElementById('dbEditLng').value = Number(pos.lng.toFixed(6));
+        document.getElementById('dbEditHeading').value = Math.round(currentHeading);
+        document.getElementById('dbEditNextId').value = '';
+        document.getElementById('dbEditCycle').value = 110;
+        document.getElementById('dbEditGreen').value = 42;
+        document.getElementById('dbEditYellow').value = 3;
+
+        ['arrowLeftO', 'arrowLeftD', 'arrowStraightO', 'arrowStraightD', 'arrowRightO', 'arrowRightD']
+          .forEach(id => { document.getElementById(id).value = 0; });
+
+        const badge = document.getElementById('dbSelectedSignalBadge');
+        if (badge) badge.textContent = `新規登録モード: ID:${nextId}`;
+        renderDbView();
+      }
+
+      function renderDbView() {
+        document.getElementById('cfgRouteName').value = db.rf.name || '';
+        document.getElementById('cfgRouteIds').value = (db.rf.ids || []).join(',');
+        document.getElementById('cfgREnter').value = db.cfg.re;
+        document.getElementById('cfgRExit').value = db.cfg.rx;
+        document.getElementById('cfgTimeoutDist').value = db.cfg.td;
+        document.getElementById('cfgConeDeg').value = db.cfg.hc;
+
+        const listEl = document.getElementById('dbListContainer');
+        if (!listEl) return;
+
+        listEl.innerHTML = db.s.map(s => {
+          const isSelected = selectedDbSignalId === s.id;
+          const cardBorder = isSelected ? 'border-amber-400/70' : '';
+          return `
+            <div data-sig-id="${s.id}" class="dbSigCard panel ${cardBorder} rounded-xl p-3 space-y-1.5 cursor-pointer hover:border-cyan-400/60 transition">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="mono text-xs font-black text-cyan-400">ID:${s.id}</span>
+                  <span class="font-bold text-sm">${escapeHtml(s.n)}</span>
+                </div>
+                <span class="mono text-[11px] text-slate-400">${s.lat.toFixed(6)}, ${s.lng.toFixed(6)}</span>
+              </div>
+              <div class="space-y-1">
+                ${(s.ap || []).map((a, idx) => {
+                  const arText = Array.isArray(a.ars) && a.ars.length > 0
+                    ? ' / 矢印:' + a.ars.map(x => `${x.t}(+${x.o}s,${x.d}s)`).join(',')
+                    : '';
+                  return `
+                    <div data-sig-id="${s.id}" data-ap-idx="${idx}" class="dbApRow subcard rounded px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs hover:bg-slate-800/70">
+                      <span class="mono font-bold text-amber-400">方位 ${a.h}°</span>
+                      <span class="mono text-slate-300">周期${a.c}s / 青${a.g}s / 黄${a.y}s${escapeHtml(arText)}</span>
+                      <span class="mono text-emerald-400">次ID: ${a.nx ?? '未設定'}</span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('.dbApRow').forEach(row => {
+          row.addEventListener('click', ev => {
+            ev.stopPropagation();
+            const sigId = toNaturalId(row.dataset.sigId);
+            const apIdx = Number(row.dataset.apIdx) || 0;
+            loadSignalIntoDbForm(sigId, apIdx, true);
+          });
+        });
+
+        listEl.querySelectorAll('.dbSigCard').forEach(card => {
+          card.addEventListener('click', () => {
+            const sigId = toNaturalId(card.dataset.sigId);
+            loadSignalIntoDbForm(sigId, 0, true);
+          });
+        });
+      }
+
+      function renderCurrentView() {
+        pickNextSignal();
+        renderHudSection(document.getElementById('viewFree'), false);
+        renderHudSection(document.getElementById('viewRoute'), true);
+        if (currentView === 'db') renderDbView();
+        updateMapOverlays();
+      }
+
+      function switchDriveMode(mode) {
+        currentView = mode;
+        const viewFree = document.getElementById('viewFree');
+        const viewRoute = document.getElementById('viewRoute');
+        const viewDb = document.getElementById('viewDb');
+
+        viewFree.classList.toggle('hidden', mode !== 'free');
+        viewFree.classList.toggle('grid', mode === 'free');
+
+        viewRoute.classList.toggle('hidden', mode !== 'route');
+        viewRoute.classList.toggle('grid', mode === 'route');
+
+        viewDb.classList.toggle('hidden', mode !== 'db');
+        viewDb.classList.toggle('grid', mode === 'db');
+
+        document.getElementById('modeFreeBtn').className = mode === 'free'
+          ? 'px-2.5 py-1 rounded bg-cyan-500 text-slate-950'
+          : 'px-2.5 py-1 rounded text-slate-300';
+        document.getElementById('modeRouteBtn').className = mode === 'route'
+          ? 'px-3 py-1 rounded bg-amber-400 text-slate-950'
+          : 'px-3 py-1 rounded text-slate-300';
+        document.getElementById('modeDbBtn').className = mode === 'db'
+          ? 'px-3 py-1 rounded bg-cyan-500 text-slate-950'
+          : 'px-3 py-1 rounded text-slate-300';
+
+        if (mode === 'free') {
+          db.rf.on = false;
+          db.rf.manIdx = null;
+          lastPassedSignalId = null;
+          lastPassedApproach = null;
+        } else if (mode === 'route') {
+          db.rf.on = true;
+          db.rf.manIdx = null;
+        } else if (mode === 'db' && selectedDbSignalId) {
+          loadSignalIntoDbForm(selectedDbSignalId, selectedDbApproachIdx, false);
+        }
+
+        saveDb();
+        attachMapToView(mode);
+        renderCurrentView();
+      }
+
+      function bindEvents() {
+        document.getElementById('modeFreeBtn').addEventListener('click', () => switchDriveMode('free'));
+        document.getElementById('modeRouteBtn').addEventListener('click', () => switchDriveMode('route'));
+        document.getElementById('modeDbBtn').addEventListener('click', () => switchDriveMode('db'));
+
+        document.querySelectorAll('.learn-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const c = btn.dataset.color;
+            if (c) syncPhaseToColor(c);
+          });
+        });
+
+        document.querySelectorAll('.hudQuickMarkBtn').forEach(btn => {
+          btn.addEventListener('click', markCurrentSignalPassed);
+        });
+
+        document.getElementById('btnToggleMapCoordPick').addEventListener('click', () => {
+          dbPickCoordMode = !dbPickCoordMode;
+          const btn = document.getElementById('btnToggleMapCoordPick');
+          const banner = document.getElementById('dbPickCoordBanner');
+          btn.textContent = `地図タップで座標取得: ${dbPickCoordMode ? 'ON' : 'OFF'}`;
+          btn.className = dbPickCoordMode
+            ? 'px-2.5 py-1 rounded border border-amber-400 bg-amber-500/25 text-amber-200 text-[11px] font-bold'
+            : 'px-2.5 py-1 rounded border border-slate-700 bg-slate-900 text-slate-200 text-[11px] font-bold';
+          banner.classList.toggle('hidden', !dbPickCoordMode);
+        });
+
+        document.getElementById('btnNewSignalForm').addEventListener('click', prepareNewSignalForm);
+
+        document.getElementById('btnSaveDbSignal').addEventListener('click', () => {
+          const id = toNaturalId(document.getElementById('dbEditId').value);
+          const name = document.getElementById('dbEditName').value.trim();
+          const lat = parseFloat(document.getElementById('dbEditLat').value);
+          const lng = parseFloat(document.getElementById('dbEditLng').value);
+          const heading = ((Number(document.getElementById('dbEditHeading').value) || 0) % 360 + 360) % 360;
+          const nextId = toNaturalId(document.getElementById('dbEditNextId').value);
+          const cycleSec = Math.max(20, Number(document.getElementById('dbEditCycle').value) || 110);
+          const greenSec = Math.max(5, Math.min(cycleSec - 4, Number(document.getElementById('dbEditGreen').value) || 42));
+          const yellowSec = Math.max(1, Math.min(12, Number(document.getElementById('dbEditYellow').value) || 3));
+
+          if (!id || !name || !Number.isFinite(lat) || !Number.isFinite(lng)) {
+            showToast('自然数ID・信号名・緯度・経度を入力してください');
+            return;
+          }
+
+          const ars = [];
+          [
+            { t: 'left', oId: 'arrowLeftO', dId: 'arrowLeftD' },
+            { t: 'straight', oId: 'arrowStraightO', dId: 'arrowStraightD' },
+            { t: 'right', oId: 'arrowRightO', dId: 'arrowRightD' }
+          ].forEach(cfg => {
+            const oVal = Math.max(0, Number(document.getElementById(cfg.oId).value) || 0);
+            const dVal = Math.max(0, Number(document.getElementById(cfg.dId).value) || 0);
+            if (dVal > 0) {
+              ars.push({ t: cfg.t, o: oVal, d: dVal });
+            }
+          });
+
+          let sig = db.s.find(x => x.id === id);
+          if (!sig) {
+            sig = { id, n: name, lat, lng, ap: [] };
+            db.s.push(sig);
+            db.s.sort((a, b) => a.id - b.id);
+          } else {
+            sig.n = name;
+            sig.lat = lat;
+            sig.lng = lng;
+          }
+
+          const existingApIdx = sig.ap.findIndex(a => Math.abs(Number(a.h) - heading) <= 5);
+          const prevAp = existingApIdx >= 0 ? sig.ap[existingApIdx] : null;
+          const newAp = {
+            h: heading,
+            c: cycleSec,
+            g: greenSec,
+            y: yellowSec,
+            b: (prevAp && prevAp.b) || new Date().toISOString(),
+            nx: nextId,
+            ars
+          };
+
+          if (existingApIdx >= 0) sig.ap[existingApIdx] = newAp;
+          else sig.ap.push(newAp);
+
+          selectedDbSignalId = sig.id;
+          selectedDbApproachIdx = existingApIdx >= 0 ? existingApIdx : sig.ap.length - 1;
+          pickedCoordLatLng = null;
+
+          saveDb();
+          renderCurrentView();
+          showToast(`ID:${id} ${name} を保存しました`);
+        });
+
+        document.getElementById('btnReverseRoute').addEventListener('click', () => {
+          const rawIds = document.getElementById('cfgRouteIds').value
+            .split(',').map(toNaturalId).filter(Boolean);
+          if (rawIds.length === 0) {
+            showToast('反転する信号IDがありません');
+            return;
+          }
+          const rev = [...rawIds].reverse();
+          document.getElementById('cfgRouteIds').value = rev.join(',');
+          showToast('ルート順を反転しました（保存で確定）');
+        });
+
+        document.getElementById('btnSaveRoute').addEventListener('click', () => {
+          const name = document.getElementById('cfgRouteName').value.trim() || 'ルート';
+          const ids = document.getElementById('cfgRouteIds').value
+            .split(',').map(toNaturalId).filter(Boolean);
+          db.rf.name = name;
+          db.rf.ids = ids;
+          db.rf.manIdx = null;
+          saveDb();
+          renderCurrentView();
+          showToast('ルート設定を保存しました');
+        });
+
+        document.getElementById('btnSaveCfg').addEventListener('click', () => {
+          db.cfg.re = Math.max(5, Number(document.getElementById('cfgREnter').value) || 28);
+          db.cfg.rx = Math.max(10, Number(document.getElementById('cfgRExit').value) || 45);
+          db.cfg.td = Math.max(100, Number(document.getElementById('cfgTimeoutDist').value) || 600);
+          db.cfg.hc = Math.max(10, Math.min(90, Number(document.getElementById('cfgConeDeg').value) || 28));
+          saveDb();
+          renderCurrentView();
+          showToast('しきい値を保存しました');
+        });
+
+        document.getElementById('btnExportDb').addEventListener('click', () => {
+          const payload = {
+            _schemaGuide: {
+              id: '信号ID（1以上の自然数）',
+              n: '信号名称',
+              lat: '緯度',
+              lng: '経度',
+              'ap[].h': '進入方位（0-359）',
+              'ap[].c': '周期秒',
+              'ap[].g': '青秒数',
+              'ap[].y': '黄秒数',
+              'ap[].b': '青開始基準時刻（ISO8601）',
+              'ap[].nx': '次信号ID',
+              'ap[].ars': '矢印配列 [{t:"left|straight|right", o:開始秒, d:持続秒}]'
+            },
+            ...db
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `signal_db_${new Date().toISOString().slice(0, 10)}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('JSONをエクスポートしました');
+        });
+
+        document.getElementById('inputImportDb').addEventListener('change', e => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              db = normalizeDb(JSON.parse(String(reader.result || '{}')));
+              selectedDbSignalId = db.s[0] ? db.s[0].id : null;
+              selectedDbApproachIdx = 0;
+              saveDb();
+              renderCurrentView();
+              showToast('JSONをインポートしました');
+            } catch (err) {
+              showToast('JSONの読み込みに失敗しました');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('btnResetDb').addEventListener('click', () => {
+          db = createDefaultDb();
+          selectedDbSignalId = db.s[0] ? db.s[0].id : null;
+          selectedDbApproachIdx = 0;
+          saveDb();
+          renderCurrentView();
+          showToast('初期データへリセットしました');
+        });
+
+        document.getElementById('btnGpsToggle').addEventListener('click', () => {
+          const btn = document.getElementById('btnGpsToggle');
+          if (gpsWatchId !== null) {
+            navigator.geolocation.clearWatch(gpsWatchId);
+            gpsWatchId = null;
+            btn.textContent = 'GPS: OFF';
+            btn.className = 'px-2.5 py-1 rounded border border-slate-700 bg-slate-900 text-slate-300';
+            showToast('GPS測位を停止しました');
+            return;
+          }
+          if (!navigator.geolocation) {
+            showToast('この端末ではGPSが利用できません');
+            return;
+          }
+          gpsWatchId = navigator.geolocation.watchPosition(
+            p => {
+              pos = { lat: p.coords.latitude, lng: p.coords.longitude };
+              if (typeof p.coords.speed === 'number' && Number.isFinite(p.coords.speed) && p.coords.speed >= 0) {
+                currentSpeedKmh = p.coords.speed * 3.6;
+              }
+              if (typeof p.coords.heading === 'number' && Number.isFinite(p.coords.heading) && p.coords.heading >= 0) {
+                currentHeading = p.coords.heading;
+              }
+              if (mapReady && map && currentView !== 'db') {
+                map.setView([pos.lat, pos.lng], map.getZoom(), { animate: false });
+              }
+              renderCurrentView();
+            },
+            () => showToast('GPS取得エラー'),
+            { enableHighAccuracy: true, maximumAge: 1000, timeout: 8000 }
+          );
+          btn.textContent = 'GPS: ON';
+          btn.className = 'px-2.5 py-1 rounded border border-emerald-400/60 bg-emerald-500/20 text-emerald-300';
+          showToast('GPS測位を開始しました');
+        });
+
+        document.getElementById('btnWakeToggle').addEventListener('click', async () => {
+          const btn = document.getElementById('btnWakeToggle');
+          if (wakeLockSentinel) {
+            await wakeLockSentinel.release();
+            wakeLockSentinel = null;
+            btn.textContent = '常時点灯: OFF';
+            btn.className = 'px-2.5 py-1 rounded border border-slate-700 bg-slate-900 text-slate-300';
+            return;
+          }
+          try {
+            if ('wakeLock' in navigator) {
+              wakeLockSentinel = await navigator.wakeLock.request('screen');
+              btn.textContent = '常時点灯: ON';
+              btn.className = 'px-2.5 py-1 rounded border border-cyan-400/60 bg-cyan-500/20 text-cyan-300';
+              showToast('画面常時点灯を有効にしました');
+            } else {
+              showToast('Wake Lock非対応ブラウザです');
+            }
+          } catch (e) {
+            showToast('常時点灯を設定できませんでした');
+          }
+        });
+      }
+
+      bindEvents();
+      initMap();
+      renderCurrentView();
+      setInterval(() => {
+        if (currentView !== 'db') {
+          renderHudSection(document.getElementById('viewFree'), false);
+          renderHudSection(document.getElementById('viewRoute'), true);
+        }
+      }, 250);
+    })();
+  </script>
+</body>
+</html>
